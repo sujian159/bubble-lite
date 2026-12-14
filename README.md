@@ -10,6 +10,8 @@
 
 ## 下载安装
 
+最新版：[冒泡Lite-1.0.0.zip](https://github.com/sujian159/bubble-lite/releases/latest/download/bubble-lite-1.0.0.zip) ｜ [所有版本](https://github.com/sujian159/bubble-lite/releases)
+
 双击 `冒泡Lite安装程序.exe`，点「安装」：
 
 - 程序装到 `%LOCALAPPDATA%\Programs\冒泡Lite`
