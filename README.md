@@ -10,7 +10,7 @@
 
 ## 下载安装
 
-最新版：[冒泡Lite-1.0.0.zip](https://github.com/sujian159/bubble-lite/releases/latest/download/bubble-lite-1.0.0.zip) ｜ [所有版本](https://github.com/sujian159/bubble-lite/releases)
+最新版：[冒泡Lite-1.0.1.zip](https://github.com/sujian159/bubble-lite/releases/latest/download/bubble-lite-1.0.1.zip) ｜ [所有版本](https://github.com/sujian159/bubble-lite/releases)
 
 双击 `冒泡Lite安装程序.exe`，点「安装」：
 
@@ -35,6 +35,12 @@
 %LOCALAPPDATA%\冒泡Lite\items.json    最近提醒历史
 %LOCALAPPDATA%\冒泡Lite\host.log      运行日志
 ```
+
+## 1.0.1 修复
+
+- **点卡片唤起新版客户端后窗口卡住、点不动**：改用程序自带的唤出快捷键，不再从外部强行显示窗口。新版聊天客户端被外部显示后会一直以为自己还在托盘里，画面和输入都停住——窗口出来了，点哪都没反应。
+- 五家内置了唤出快捷键的即时通讯客户端统一走这条路径，唤起失败也不再退回强硬显示，而是改点托盘图标，让程序自己走出来。
+- 浏览器、编辑器这类普通程序不受影响，仍走原来的快速显示路径。
 
 ## 1.0.0 首版
 

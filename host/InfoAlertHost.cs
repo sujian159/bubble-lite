@@ -1769,12 +1769,37 @@ public static void Activate(AlertItem item, IntPtr hwnd, string exe)
                             return;
                         }
 
+                        // 自带「打开主窗口」快捷键的五家 IM（微信 / QQ / 企业微信 / 飞书 / 钉钉）
+                        // 一律先走快捷键：窗口是程序自己显示的，内部状态跟用户手动按快捷键完全一样。
+                        // 尤其是新版 QQ（QQNT）：窗口类名是 Chrome_WidgetWin_1，看着和 Chromium 客户端一样，
+                        // 但被外部 ShowWindow 硬显示后会一直停在「以为自己还在后台」的状态 ——
+                        // 窗口出来了，画面不动、点哪都没反应。快捷键才是它认的唤出方式。
+                        string appKey = item != null ? (item.AppKey ?? "") : "";
+                        if (TrayActivator.HasHotkey(appKey))
+                        {
+                            TrayActivator.SendOpenHotkey(appKey);
+                            long th = Clock.Ms;
+                            while (Clock.Ms - th < 1800)
+                            {
+                                IntPtr vh = VisibleWindowOf(appKey, hwnd);
+                                if (vh != IntPtr.Zero)
+                                {
+                                    Thread.Sleep(120);
+                                    if (Native.GetForegroundWindow() != vh) ForceForeground(vh);
+                                    Log.Write("唤起窗口(快捷键) hwnd=" + vh.ToInt64() + " 耗时 " + (Clock.Ms - t0) + "ms");
+                                    return;
+                                }
+                                Thread.Sleep(100);
+                            }
+                            Log.Write("快捷键没唤出，改用托盘图标：" + TrayActivator.TrayName(item, exe));
+                        }
+
                         // Electron / CEF / Tauri 系的程序（浏览器、编辑器和各类桌面客户端都是）
                         // 收在托盘时把窗口直接显示出来没有任何副作用，不像 Qt 那样会假死，
                         // 所以先走这条最快的路，别去点托盘慢慢等。
                         // Tauri 用的是 WebView2，窗口类名是 "Tauri Window"，跟 Electron 一样可以直接显示。
                         string clsName = Native.ClassName(hwnd);
-                        if (clsName != null
+                        if (clsName != null && !TrayActivator.PreferOwnActivation(appKey)
                             && (clsName.StartsWith("Chrome_WidgetWin", StringComparison.OrdinalIgnoreCase)
                                 || clsName.StartsWith("Tauri Window", StringComparison.OrdinalIgnoreCase)
                                 || clsName.StartsWith("WebViewHost", StringComparison.OrdinalIgnoreCase)))
@@ -1796,7 +1821,6 @@ public static void Activate(AlertItem item, IntPtr hwnd, string exe)
                         // Qt 系程序被外部显示后，窗口在、内部仍以为自己在托盘，控件不接输入 →
                         // 就是用户看到的"窗口卡死、点不动"。改成替用户点一下托盘图标，
                         // 让程序自己走它的正常唤出流程。
-                        string appKey = item != null ? (item.AppKey ?? "") : "";
                         string trayName = TrayActivator.TrayName(item, exe);
                         bool shown = false;
                         string how = "";
@@ -1804,19 +1828,6 @@ public static void Activate(AlertItem item, IntPtr hwnd, string exe)
                         // 不能只盯着卡片带的那个句柄：只要它家任何一个窗口露出来就算唤出成功
                         IntPtr visibleHwnd = IntPtr.Zero;
 
-                        // ① 先发程序自己的全局快捷键（微信 Ctrl+Alt+W / QQ Ctrl+Alt+Z）：走程序内部代码路径，最干净
-                        if (TrayActivator.HasHotkey(appKey))
-                        {
-                            TrayActivator.SendOpenHotkey(appKey);
-                            long th = Clock.Ms;
-                            while (Clock.Ms - th < 1600)
-                            {
-                                visibleHwnd = VisibleWindowOf(appKey, hwnd);
-                                if (visibleHwnd != IntPtr.Zero) { shown = true; how = "快捷键"; break; }
-                                Thread.Sleep(100);
-                            }
-                            if (!shown) Log.Write("快捷键没唤出，改用托盘图标：" + trayName);
-                        }
 
                         // ② 兜底：替用户点一下托盘图标。图标是"开关"，所以只点一次，然后耐心等它画出来
                         if (!shown)
@@ -2064,6 +2075,15 @@ public static void Activate(AlertItem item, IntPtr hwnd, string exe)
         private const string ISLAND = "TopLevelWindowForOverflowXamlIsland";
         private const string TRAY = "Shell_TrayWnd";
 
+        // 这五家都有自己的「打开主窗口」快捷键，唤出时必须走它们自己的代码路径。
+        // 就算用户把快捷键清空了，也不能退回去硬显示窗口 —— 新版 QQ 被外部 ShowWindow 之后
+        // 会停在「以为自己还在后台」的状态：窗口出来了，画面不动、点哪都没反应，
+        // 只能老老实实去点托盘图标让它自己把窗口显示出来。
+        public static bool PreferOwnActivation(string appKey)
+        {
+            return appKey == "wechat" || appKey == "wecom" || appKey == "feishu"
+                || appKey == "dingtalk" || appKey == "qq";
+        }
         // 微信这类程序自带"打开主窗口"的全局快捷键，用它的快捷键唤起，
 // 等于程序自己把窗口显示出来，内部状态和用户手动按快捷键完全一致，不会假死。
         public static bool HasHotkey(string appKey)
@@ -2699,6 +2719,13 @@ public static void Activate(AlertItem item, IntPtr hwnd, string exe)
             {
                 string demoApp = ctx.Request.QueryString["app"] ?? "wechat";
                 AppMeta dm = Apps.ByKey(demoApp) ?? Apps.ByKey("wechat");
+                IntPtr demoHwnd = IntPtr.Zero;
+                {
+                    long hv;
+                    if (long.TryParse(ctx.Request.QueryString["hwnd"] ?? "", out hv) && hv != 0)
+                        demoHwnd = new IntPtr(hv);
+                }
+                IntPtr dh = demoHwnd;
                 Program.Post(delegate
                 {
                     AlertItem it = new AlertItem();
@@ -2706,7 +2733,7 @@ public static void Activate(AlertItem item, IntPtr hwnd, string exe)
                     it.AppKey = dm.Key; it.AppName = dm.Name; it.AppColor = dm.Color;
                     it.Title = dm.Name + "演示"; it.Body = "这是一张 macOS 风格卡片，点击可唤起应用";
                     it.Count = 1; it.At = Clock.Ms;
-                    ToastManager.Show(it, IntPtr.Zero, "");
+                    ToastManager.Show(it, dh, "");
                 });
                 Write(ctx, 200, "{\"ok\":true}");
                 return;
@@ -3234,7 +3261,7 @@ while ($true) {
             }
 
             Label ver = new Label();
-            ver.Text = "v1.0.0";
+            ver.Text = "v1.0.1";
             ver.Font = new Font("Microsoft YaHei UI", 7.5f);
             ver.ForeColor = Color.FromArgb(165, 165, 172);
             ver.Bounds = new Rectangle(16, 572, 100, 16);

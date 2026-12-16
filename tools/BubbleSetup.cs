@@ -147,7 +147,7 @@ namespace BubbleSetup
 
         public SetupForm()
         {
-            Text = "冒泡 Lite 1.0.0 安装程序";
+            Text = "冒泡 Lite 1.0.1 安装程序";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -198,7 +198,7 @@ namespace BubbleSetup
 
             // 本次更新说明：装/卸载窗口里直接写清楚这一版新增了什么
             Label lbUpdTitle = new Label();
-            lbUpdTitle.Text = "本次更新 1.0.0";
+            lbUpdTitle.Text = "本次更新 1.0.1";
             lbUpdTitle.Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold);
             lbUpdTitle.ForeColor = TxMain;
             lbUpdTitle.Bounds = new Rectangle(20, 196, 460, 20);
@@ -206,10 +206,11 @@ namespace BubbleSetup
 
             string[] notes = new string[]
             {
-                "· 精简版首版 1.0.0：只保留「信息提醒」——来消息时右上角弹一张 macOS 风格卡片，点一下把窗口叫出来",
-                "· 去掉了底部 Dock 栏的全部功能：常驻长条、图标拖拽排序、系统项、应用栏登记、任务栏隐藏等一并移除",
-                "· 设置页从 5 页简化为 4 页：通用、外观、唤醒、关于；关于页文案同步更新",
-                "· 配置里不再保存 dock 相关的 7 个字段，旧配置文件可以直接沿用，不会被删改",
+                "· 1.0.1 修复：点卡片唤起新版 QQ 后窗口卡住、点不动——改为优先触发程序自带的唤出快捷键，不再从外部强行显示窗口",
+                "· 1.0.1 修复：窗口收在托盘时，唤起失败也不再退回强硬显示，改为点托盘图标让程序自己走出来",
+                "· 精简版定位：只保留「信息提醒」——来消息时右上角弹一张 macOS 风格卡片，点一下把窗口叫出来",
+                "· 没有底部 Dock 栏：常驻长条、图标拖拽排序、系统项、应用栏登记、任务栏隐藏等全部不含",
+                "· 设置页 4 页：通用、外观、唤醒、关于；配置里不保存 dock 相关字段，旧配置文件可直接沿用",
                 "· 支持微信、企业微信、飞书、钉钉、QQ 的消息提醒与窗口唤起",
                 "· 可与完整版并存安装：程序装在「冒泡Lite」目录、配置在「冒泡Lite」目录，开机启动项互相独立",
                 "· 托盘菜单：暂停提醒、开机启动、演示卡片、打开设置/数据目录、清空历史、退出"            };
